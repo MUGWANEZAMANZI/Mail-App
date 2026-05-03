@@ -9,15 +9,17 @@ public final class FeedReaderContract {
     public static class StudentEntry implements BaseColumns {
         public static final String TABLE_NAME = "studentDetails";
         public static final String COLUMN_NAME_NAME = "name";
-        public static final String COLUMN_NAME_REG_DATE = "regDate"; // Date type
-        public static final String COLUMN_NAME_IMAGE_PATH = "imagePath"; // Image reference
+        public static final String COLUMN_NAME_REG_DATE = "regDate";
+        public static final String COLUMN_NAME_DEPARTMENT = "department"; // Dropdown value
+        public static final String COLUMN_NAME_IS_FULLTIME = "isFullTime"; // Checkbox value
+        public static final String COLUMN_NAME_IMAGE_PATH = "imagePath";
     }
 
     // Table 2: Student Courses (Linked by Student ID)
     public static class CourseEntry implements BaseColumns {
         public static final String TABLE_NAME = "studentCourses";
         public static final String COLUMN_NAME_COURSE_NAME = "courseName";
-        public static final String COLUMN_NAME_CREDITS = "credits"; // Number type
-        public static final String COLUMN_STUDENT_ID = "studentId"; // The Foreign Key
+        public static final String COLUMN_NAME_CREDITS = "credits";
+        public static final String COLUMN_STUDENT_ID = "studentId";
     }
 }
