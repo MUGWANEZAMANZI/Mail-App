@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">Mail App</string>
+    <string name="title_mail">Mail</string>
+    <string name="action_student_list">Student List</string>
 </resources>
