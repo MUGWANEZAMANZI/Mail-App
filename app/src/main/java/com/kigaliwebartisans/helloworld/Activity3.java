@@ -30,8 +30,8 @@ public class Activity3 extends AppCompatActivity
     private StudentDbHelper dbHelper;
     private List<Student> studentList;
     
-    // Updated IP address based on your Laravel app location
-    private static final String BASE_URL = "http://172.31.248.110:8000/api/students";
+    // Use your laptop's IP address. Make sure Laravel is running with: php artisan serve --host=0.0.0.0
+    private static final String BASE_URL = "http://10.0.2.2:8000/api/students";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,7 +46,6 @@ public class Activity3 extends AppCompatActivity
         adapter = new StudentAdapter(this, studentList, this);
         recyclerView.setAdapter(adapter);
 
-        // Fetch data from server on startup
         fetchStudentsFromServer();
 
         FloatingActionButton fab = findViewById(R.id.fab_add);
@@ -76,7 +75,7 @@ public class Activity3 extends AppCompatActivity
             int isFullTime = cursor.getInt(cursor.getColumnIndexOrThrow(StudentEntry.COLUMN_NAME_IS_FULLTIME));
             String image = cursor.getString(cursor.getColumnIndexOrThrow(StudentEntry.COLUMN_NAME_IMAGE_PATH));
             
-            // FIXED: Passing all 8 required arguments
+            // Fixed: Now providing all 8 required arguments to match Student class
             students.add(new Student(id, name, age, dob, date, department, isFullTime, image));
         }
         cursor.close();
@@ -87,13 +86,11 @@ public class Activity3 extends AppCompatActivity
         JsonArrayRequest request = new JsonArrayRequest(Request.Method.GET, BASE_URL, null,
                 response -> {
                     syncServerDataWithLocal(response);
-                    refreshUI();
+                    studentList = getAllStudentsFromLocal();
+                    adapter.updateData(studentList);
                 },
-                error -> {
-                    Log.e("Volley", "Server Sync Failed. Error: " + error.getMessage());
-                }
+                error -> Log.e("Volley", "Sync failed: " + error.getMessage())
         );
-
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
@@ -112,39 +109,34 @@ public class Activity3 extends AppCompatActivity
                 int isFullTime = obj.getInt("is_fulltime"); // JSON: is_fulltime
                 String imagePath = obj.isNull("image_path") ? "p1" : obj.getString("image_path");
 
-                ContentValues studentValues = new ContentValues();
-                studentValues.put(StudentEntry._ID, id);
-                studentValues.put(StudentEntry.COLUMN_NAME_NAME, name);
-                studentValues.put(StudentEntry.COLUMN_NAME_AGE, age);
-                studentValues.put(StudentEntry.COLUMN_NAME_DOB, dob);
-                studentValues.put(StudentEntry.COLUMN_NAME_REG_DATE, regDate);
-                studentValues.put(StudentEntry.COLUMN_NAME_DEPARTMENT, department);
-                studentValues.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime);
-                studentValues.put(StudentEntry.COLUMN_NAME_IMAGE_PATH, imagePath);
+                ContentValues values = new ContentValues();
+                values.put(StudentEntry._ID, id);
+                values.put(StudentEntry.COLUMN_NAME_NAME, name);
+                values.put(StudentEntry.COLUMN_NAME_AGE, age);
+                values.put(StudentEntry.COLUMN_NAME_DOB, dob);
+                values.put(StudentEntry.COLUMN_NAME_REG_DATE, regDate);
+                values.put(StudentEntry.COLUMN_NAME_DEPARTMENT, department);
+                values.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime);
+                values.put(StudentEntry.COLUMN_NAME_IMAGE_PATH, imagePath);
 
-                db.replace(StudentEntry.TABLE_NAME, null, studentValues);
+                db.replace(StudentEntry.TABLE_NAME, null, values);
 
                 if (obj.has("courses")) {
                     JSONArray courses = obj.getJSONArray("courses");
                     db.delete(CourseEntry.TABLE_NAME, CourseEntry.COLUMN_STUDENT_ID + " = ?", new String[]{String.valueOf(id)});
                     for (int j = 0; j < courses.length(); j++) {
                         JSONObject cObj = courses.getJSONObject(j);
-                        ContentValues courseValues = new ContentValues();
-                        courseValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, cObj.getString("course_name"));
-                        courseValues.put(CourseEntry.COLUMN_NAME_CREDITS, cObj.getInt("credits"));
-                        courseValues.put(CourseEntry.COLUMN_STUDENT_ID, id);
-                        db.insert(CourseEntry.TABLE_NAME, null, courseValues);
+                        ContentValues cValues = new ContentValues();
+                        cValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, cObj.getString("course_name"));
+                        cValues.put(CourseEntry.COLUMN_NAME_CREDITS, cObj.getInt("credits"));
+                        cValues.put(CourseEntry.COLUMN_STUDENT_ID, id);
+                        db.insert(CourseEntry.TABLE_NAME, null, cValues);
                     }
                 }
             }
         } catch (JSONException e) {
             Log.e("Volley", "JSON Error: " + e.getMessage());
         }
-    }
-
-    private void refreshUI() {
-        studentList = getAllStudentsFromLocal();
-        adapter.updateData(studentList);
     }
 
     @Override

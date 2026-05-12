@@ -39,7 +39,7 @@ public class AddStudentFragment extends Fragment {
     
     // tethering usually assigns 192.168.43.1 or 192.168.1.1 to the gateway.
     // Replace with your computer's actual IP address.
-    private static final String BASE_URL = "http://172.31.248.110:8000/api/students";
+    private static final String BASE_URL = "http://10.0.2.2:8000/api/students";
     
     private StudentDbHelper dbHelper;
     private OnStudentAddedListener listener;

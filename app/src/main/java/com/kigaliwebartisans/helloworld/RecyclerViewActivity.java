@@ -31,7 +31,7 @@ public class RecyclerViewActivity extends AppCompatActivity
     private List<Student> studentList;
     
     // Updated IP address based on your Laravel app location
-    private static final String BASE_URL = "http://172.31.248.110:8000/api/students";
+    private static final String BASE_URL = "http://10.0.2.2:8000/api/students";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
