@@ -6,13 +6,15 @@ import android.database.sqlite.SQLiteOpenHelper;
 import com.kigaliwebartisans.helloworld.FeedReaderContract.*;
 
 public class StudentDbHelper extends SQLiteOpenHelper {
-    public static final int DATABASE_VERSION = 2; // Increment version
+    public static final int DATABASE_VERSION = 3; // Increment version for age and dob
     public static final String DATABASE_NAME = "Student.db";
 
     private static final String SQL_CREATE_STUDENTS =
             "CREATE TABLE " + StudentEntry.TABLE_NAME + " (" +
                     StudentEntry._ID + " INTEGER PRIMARY KEY," +
                     StudentEntry.COLUMN_NAME_NAME + " TEXT," +
+                    StudentEntry.COLUMN_NAME_AGE + " INTEGER," +
+                    StudentEntry.COLUMN_NAME_DOB + " TEXT," +
                     StudentEntry.COLUMN_NAME_REG_DATE + " TEXT," +
                     StudentEntry.COLUMN_NAME_DEPARTMENT + " TEXT," +
                     StudentEntry.COLUMN_NAME_IS_FULLTIME + " INTEGER," +

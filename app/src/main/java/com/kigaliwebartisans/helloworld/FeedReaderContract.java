@@ -9,9 +9,11 @@ public final class FeedReaderContract {
     public static class StudentEntry implements BaseColumns {
         public static final String TABLE_NAME = "studentDetails";
         public static final String COLUMN_NAME_NAME = "name";
+        public static final String COLUMN_NAME_AGE = "age";
+        public static final String COLUMN_NAME_DOB = "dob";
         public static final String COLUMN_NAME_REG_DATE = "regDate";
-        public static final String COLUMN_NAME_DEPARTMENT = "department"; // Dropdown value
-        public static final String COLUMN_NAME_IS_FULLTIME = "isFullTime"; // Checkbox value
+        public static final String COLUMN_NAME_DEPARTMENT = "department";
+        public static final String COLUMN_NAME_IS_FULLTIME = "isFullTime";
         public static final String COLUMN_NAME_IMAGE_PATH = "imagePath";
     }
 

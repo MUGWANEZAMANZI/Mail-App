@@ -46,7 +46,9 @@ public class StudentAdapter extends RecyclerView.Adapter<StudentAdapter.StudentV
     public void onBindViewHolder(@NonNull StudentViewHolder holder, int position) {
         Student student = studentList.get(position);
         holder.tvName.setText(student.getName());
+        holder.tvDept.setText("Dept: " + student.getDepartment());
         holder.tvDate.setText("Reg Date: " + student.getRegDate());
+        holder.tvStatus.setText("Status: " + (student.getIsFullTime() == 1 ? "Full-time" : "Part-time"));
 
         String courseName = getCourseForStudent(student.getId());
         holder.tvCourse.setText("Course: " + courseName);
@@ -93,14 +95,16 @@ public class StudentAdapter extends RecyclerView.Adapter<StudentAdapter.StudentV
 
     static class StudentViewHolder extends RecyclerView.ViewHolder {
         ImageView ivAvatar;
-        TextView tvName, tvDate, tvCourse;
+        TextView tvName, tvDept, tvDate, tvCourse, tvStatus;
 
         public StudentViewHolder(@NonNull View itemView) {
             super(itemView);
             ivAvatar = itemView.findViewById(R.id.iv_student_avatar);
             tvName = itemView.findViewById(R.id.tv_student_name);
+            tvDept = itemView.findViewById(R.id.tv_student_dept);
             tvDate = itemView.findViewById(R.id.tv_student_date);
             tvCourse = itemView.findViewById(R.id.tv_student_course);
+            tvStatus = itemView.findViewById(R.id.tv_student_status);
         }
     }
 }

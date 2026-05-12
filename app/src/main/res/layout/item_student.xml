@@ -36,6 +36,17 @@
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
+            android:id="@+id/tv_student_dept"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Dept: Computer Science"
+            android:textColor="@color/purple_main"
+            android:textSize="14sp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="@id/tv_student_name"
+            app:layout_constraintTop_toBottomOf="@id/tv_student_name" />
+
+        <TextView
             android:id="@+id/tv_student_date"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -44,19 +55,31 @@
             android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/tv_student_name"
-            app:layout_constraintTop_toBottomOf="@id/tv_student_name" />
+            app:layout_constraintTop_toBottomOf="@id/tv_student_dept" />
 
         <TextView
             android:id="@+id/tv_student_course"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Course: Computer Science"
-            android:textColor="@color/purple_main"
+            android:text="Course: Android Dev"
+            android:textColor="@color/black"
             android:textSize="14sp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="@id/tv_student_name"
             app:layout_constraintTop_toBottomOf="@id/tv_student_date" />
+
+        <TextView
+            android:id="@+id/tv_student_status"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Status: Full-time"
+            android:textColor="@color/unread_blue"
+            android:textSize="12sp"
+            android:textStyle="italic"
+            app:layout_constraintStart_toStartOf="@id/tv_student_name"
+            app:layout_constraintTop_toBottomOf="@id/tv_student_course" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </androidx.cardview.widget.CardView>

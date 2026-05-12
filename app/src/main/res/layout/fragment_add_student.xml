@@ -29,6 +29,22 @@
             android:inputType="textPersonName" />
 
         <EditText
+            android:id="@+id/et_student_age"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Age"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/et_student_dob"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Date of Birth"
+            android:focusable="false"
+            android:clickable="true"
+            android:inputType="none" />
+
+        <EditText
             android:id="@+id/et_reg_date"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
