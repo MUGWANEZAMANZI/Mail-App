@@ -1,10 +1,16 @@
 package com.kigaliwebartisans.helloworld;
 
+import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,10 +19,13 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -30,15 +39,16 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.util.Calendar;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 public class AddStudentFragment extends Fragment {
 
     private static final String ARG_STUDENT_ID = "student_id";
-    
-    // tethering usually assigns 192.168.43.1 or 192.168.1.1 to the gateway.
-    // Replace with your computer's actual IP address.
     private static final String BASE_URL = "http://10.0.2.2:8000/api/students";
     
     private StudentDbHelper dbHelper;
@@ -49,9 +59,26 @@ public class AddStudentFragment extends Fragment {
     private Spinner spDepartment;
     private CheckBox cbIsFullTime;
     private TextView tvTitle;
-    private Button btnSave;
+    private Button btnSave, btnDelete, btnSelectImage;
+    private ImageView ivStudentImage;
 
+    private byte[] imageBytes = null;
     private String[] departments = {"Computer Science", "Engineering", "Business", "Arts", "Science"};
+
+    private final ActivityResultLauncher<String> mGetContent = registerForActivityResult(
+            new ActivityResultContracts.GetContent(),
+            uri -> {
+                if (uri != null) {
+                    try {
+                        Bitmap bitmap = MediaStore.Images.Media.getBitmap(requireActivity().getContentResolver(), uri);
+                        ivStudentImage.setImageBitmap(bitmap);
+                        imageBytes = getFileDataFromDrawable(bitmap);
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+            }
+    );
 
     public interface OnStudentAddedListener {
         void onStudentAdded();
@@ -84,6 +111,8 @@ public class AddStudentFragment extends Fragment {
         dbHelper = new StudentDbHelper(requireContext());
 
         tvTitle = view.findViewById(R.id.tv_fragment_title);
+        ivStudentImage = view.findViewById(R.id.iv_student_image);
+        btnSelectImage = view.findViewById(R.id.btn_select_image);
         etName = view.findViewById(R.id.et_student_name);
         etAge = view.findViewById(R.id.et_student_age);
         etDob = view.findViewById(R.id.et_student_dob);
@@ -93,19 +122,22 @@ public class AddStudentFragment extends Fragment {
         etCourse = view.findViewById(R.id.et_course_name);
         etCredits = view.findViewById(R.id.et_credits);
         btnSave = view.findViewById(R.id.btn_save);
+        btnDelete = view.findViewById(R.id.btn_delete);
 
-        // Setup Spinner
         ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, departments);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spDepartment.setAdapter(adapter);
 
         etDob.setOnClickListener(v -> showDatePicker(etDob));
         etDate.setOnClickListener(v -> showDatePicker(etDate));
+        btnSelectImage.setOnClickListener(v -> mGetContent.launch("image/*"));
 
         if (studentId != -1) {
             loadStudentData();
             btnSave.setText("Update Student");
             tvTitle.setText("Edit Student");
+            btnDelete.setVisibility(View.VISIBLE);
+            btnDelete.setOnClickListener(v -> confirmDelete());
         }
 
         btnSave.setOnClickListener(v -> {
@@ -134,6 +166,37 @@ public class AddStudentFragment extends Fragment {
         });
 
         return view;
+    }
+
+    private void confirmDelete() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle("Delete Student")
+                .setMessage("Are you sure you want to delete this record?")
+                .setPositiveButton("Yes", (dialog, which) -> deleteStudent())
+                .setNegativeButton("No", null)
+                .show();
+    }
+
+    private void deleteStudent() {
+        String url = BASE_URL + "/" + studentId;
+        JsonObjectRequest request = new JsonObjectRequest(Request.Method.DELETE, url, null,
+                response -> {
+                    deleteFromLocal();
+                    Toast.makeText(getContext(), "Student Deleted from server", Toast.LENGTH_SHORT).show();
+                    finishFragment();
+                },
+                error -> {
+                    Log.e("Volley", "Delete failed: " + error.getMessage());
+                    deleteFromLocal();
+                    finishFragment();
+                });
+        VolleySingleton.getInstance(requireContext()).addToRequestQueue(request);
+    }
+
+    private void deleteFromLocal() {
+        SQLiteDatabase db = dbHelper.getWritableDatabase();
+        db.delete(StudentEntry.TABLE_NAME, StudentEntry._ID + " = ?", new String[]{String.valueOf(studentId)});
+        db.delete(CourseEntry.TABLE_NAME, CourseEntry.COLUMN_STUDENT_ID + " = ?", new String[]{String.valueOf(studentId)});
     }
 
     private void loadStudentData() {
@@ -176,103 +239,113 @@ public class AddStudentFragment extends Fragment {
         datePickerDialog.show();
     }
 
+    private byte[] getFileDataFromDrawable(Bitmap bitmap) {
+        ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 80, byteArrayOutputStream);
+        return byteArrayOutputStream.toByteArray();
+    }
+
     private void saveData(String name, int age, String dob, String date, String dept, boolean isFullTime, String course, int credits) {
-        long newId = saveToDatabase(name, age, dob, date, dept, isFullTime, course, credits);
-        syncWithServer(name, age, dob, date, "p1", course, credits, Request.Method.POST, null);
+        saveToDatabase(name, age, dob, date, dept, isFullTime, course, credits);
+        syncWithServer(name, age, dob, date, dept, isFullTime, course, credits, Request.Method.POST, null);
     }
 
     private void updateData(String name, int age, String dob, String date, String dept, boolean isFullTime, String course, int credits) {
         updateDatabase(name, age, dob, date, dept, isFullTime, course, credits);
-        syncWithServer(name, age, dob, date, "p1", course, credits, Request.Method.PUT, String.valueOf(studentId));
+        syncWithServer(name, age, dob, date, dept, isFullTime, course, credits, Request.Method.PUT, String.valueOf(studentId));
     }
 
     private long saveToDatabase(String name, int age, String dob, String date, String dept, boolean isFullTime, String courseName, int credits) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues studentValues = new ContentValues();
-        studentValues.put(StudentEntry.COLUMN_NAME_NAME, name);
-        studentValues.put(StudentEntry.COLUMN_NAME_AGE, age);
-        studentValues.put(StudentEntry.COLUMN_NAME_DOB, dob);
-        studentValues.put(StudentEntry.COLUMN_NAME_REG_DATE, date);
-        studentValues.put(StudentEntry.COLUMN_NAME_DEPARTMENT, dept);
-        studentValues.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime ? 1 : 0);
-        studentValues.put(StudentEntry.COLUMN_NAME_IMAGE_PATH, "p1");
-        long newId = db.insert(StudentEntry.TABLE_NAME, null, studentValues);
+        ContentValues values = new ContentValues();
+        values.put(StudentEntry.COLUMN_NAME_NAME, name);
+        values.put(StudentEntry.COLUMN_NAME_AGE, age);
+        values.put(StudentEntry.COLUMN_NAME_DOB, dob);
+        values.put(StudentEntry.COLUMN_NAME_REG_DATE, date);
+        values.put(StudentEntry.COLUMN_NAME_DEPARTMENT, dept);
+        values.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime ? 1 : 0);
+        values.put(StudentEntry.COLUMN_NAME_IMAGE_PATH, "p1");
+        long newId = db.insert(StudentEntry.TABLE_NAME, null, values);
 
-        ContentValues courseValues = new ContentValues();
-        courseValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, courseName);
-        courseValues.put(CourseEntry.COLUMN_NAME_CREDITS, credits);
-        courseValues.put(CourseEntry.COLUMN_STUDENT_ID, newId);
-        db.insert(CourseEntry.TABLE_NAME, null, courseValues);
+        ContentValues cValues = new ContentValues();
+        cValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, courseName);
+        cValues.put(CourseEntry.COLUMN_NAME_CREDITS, credits);
+        cValues.put(CourseEntry.COLUMN_STUDENT_ID, newId);
+        db.insert(CourseEntry.TABLE_NAME, null, cValues);
         return newId;
     }
 
     private void updateDatabase(String name, int age, String dob, String date, String dept, boolean isFullTime, String courseName, int credits) {
         SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues studentValues = new ContentValues();
-        studentValues.put(StudentEntry.COLUMN_NAME_NAME, name);
-        studentValues.put(StudentEntry.COLUMN_NAME_AGE, age);
-        studentValues.put(StudentEntry.COLUMN_NAME_DOB, dob);
-        studentValues.put(StudentEntry.COLUMN_NAME_REG_DATE, date);
-        studentValues.put(StudentEntry.COLUMN_NAME_DEPARTMENT, dept);
-        studentValues.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime ? 1 : 0);
-        db.update(StudentEntry.TABLE_NAME, studentValues, StudentEntry._ID + " = ?", new String[]{String.valueOf(studentId)});
+        ContentValues values = new ContentValues();
+        values.put(StudentEntry.COLUMN_NAME_NAME, name);
+        values.put(StudentEntry.COLUMN_NAME_AGE, age);
+        values.put(StudentEntry.COLUMN_NAME_DOB, dob);
+        values.put(StudentEntry.COLUMN_NAME_REG_DATE, date);
+        values.put(StudentEntry.COLUMN_NAME_DEPARTMENT, dept);
+        values.put(StudentEntry.COLUMN_NAME_IS_FULLTIME, isFullTime ? 1 : 0);
+        db.update(StudentEntry.TABLE_NAME, values, StudentEntry._ID + " = ?", new String[]{String.valueOf(studentId)});
 
-        ContentValues courseValues = new ContentValues();
-        courseValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, courseName);
-        courseValues.put(CourseEntry.COLUMN_NAME_CREDITS, credits);
-        db.update(CourseEntry.TABLE_NAME, courseValues, CourseEntry.COLUMN_STUDENT_ID + " = ?", new String[]{String.valueOf(studentId)});
+        ContentValues cValues = new ContentValues();
+        cValues.put(CourseEntry.COLUMN_NAME_COURSE_NAME, courseName);
+        cValues.put(CourseEntry.COLUMN_NAME_CREDITS, credits);
+        db.update(CourseEntry.TABLE_NAME, cValues, CourseEntry.COLUMN_STUDENT_ID + " = ?", new String[]{String.valueOf(studentId)});
     }
 
-    private void syncWithServer(String name, int age, String dob, String date, String image, String course, int credits, int method, String id) {
-        JSONObject jsonBody = new JSONObject();
-        try {
-            jsonBody.put("name", name);
-            jsonBody.put("age", age);
-            jsonBody.put("dob", dob);
-            jsonBody.put("image", image);
-            
-            // Requirements: POST /api/students expects "courses" array
-            JSONArray coursesArray = new JSONArray();
-            JSONObject courseObj = new JSONObject();
-            courseObj.put("course_name", course);
-            courseObj.put("credits", credits);
-            coursesArray.put(courseObj);
-            jsonBody.put("courses", coursesArray);
-            
-            // Additional meta-data for your backend
-            jsonBody.put("regDate", date);
-        } catch (JSONException e) {
-            e.printStackTrace();
-        }
-
-        // Fix: Ensure BASE_URL doesn't end with a slash if we're adding one, 
-        // or just append the ID directly if BASE_URL already has the trailing slash.
-        String url = (id == null) ? BASE_URL : (BASE_URL.endsWith("/") ? BASE_URL + id : BASE_URL + "/" + id);
+    private void syncWithServer(String name, int age, String dob, String date, String dept, boolean isFullTime, String course, int credits, int method, String id) {
+        String url = (id == null) ? BASE_URL : BASE_URL + "/" + id;
         
-        JsonObjectRequest request = new JsonObjectRequest(method, url, jsonBody,
+        // For PUT requests with multipart, many backends prefer POST with _method=PUT
+        int requestMethod = (method == Request.Method.PUT) ? Request.Method.POST : method;
+
+        VolleyMultipartRequest multipartRequest = new VolleyMultipartRequest(requestMethod, url,
                 response -> {
                     Toast.makeText(getContext(), "Synced with Server!", Toast.LENGTH_SHORT).show();
                     finishFragment();
                 },
                 error -> {
-                    String errorMessage = "Sync failed";
+                    String message = "Server sync failed";
                     if (error.networkResponse != null) {
-                        int statusCode = error.networkResponse.statusCode;
-                        String data = new String(error.networkResponse.data);
-                        Log.e("Volley", "Status Code: " + statusCode + " | Data: " + data);
-                        errorMessage += " (Status: " + statusCode + ")";
-                    } else {
-                        Log.e("Volley", "Error: " + error.getMessage());
-                        if (error.getMessage() != null && error.getMessage().contains("Timeout")) {
-                            errorMessage += " (Timeout)";
-                        }
+                        message += ": " + error.networkResponse.statusCode;
+                        Log.e("Volley", "Error body: " + new String(error.networkResponse.data));
                     }
-                    
-                    Toast.makeText(getContext(), "Saved locally. " + errorMessage, Toast.LENGTH_SHORT).show();
+                    Log.e("Volley", message + " - " + error.getMessage());
+                    Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
                     finishFragment();
-                });
+                }) {
+            @Override
+            protected Map<String, String> getParams() {
+                Map<String, String> params = new HashMap<>();
+                params.put("name", name);
+                params.put("age", String.valueOf(age));
+                params.put("dob", dob);
+                params.put("reg_date", date);
+                params.put("department", dept);
+                params.put("is_fulltime", isFullTime ? "1" : "0");
+                params.put("image_path", "p1");
+                
+                // Laravel style for array data in multipart
+                params.put("courses[0][course_name]", course);
+                params.put("courses[0][credits]", String.valueOf(credits));
 
-        VolleySingleton.getInstance(requireContext()).addToRequestQueue(request);
+                if (method == Request.Method.PUT) {
+                    params.put("_method", "PUT");
+                }
+                return params;
+            }
+
+            @Override
+            protected Map<String, DataPart> getByteData() {
+                Map<String, DataPart> params = new HashMap<>();
+                if (imageBytes != null) {
+                    long imagename = System.currentTimeMillis();
+                    params.put("image", new DataPart(imagename + ".jpg", imageBytes, "image/jpeg"));
+                }
+                return params;
+            }
+        };
+
+        VolleySingleton.getInstance(requireContext()).addToRequestQueue(multipartRequest);
     }
 
     private void finishFragment() {
