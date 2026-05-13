@@ -12,6 +12,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.kigaliwebartisans.helloworld.FeedReaderContract.CourseEntry;
 import com.kigaliwebartisans.helloworld.FeedReaderContract.StudentEntry;
 
@@ -53,11 +54,21 @@ public class StudentAdapter extends RecyclerView.Adapter<StudentAdapter.StudentV
         String courseName = getCourseForStudent(student.getId());
         holder.tvCourse.setText("Course: " + courseName);
 
-        int resId = context.getResources().getIdentifier(student.getImagePath(), "drawable", context.getPackageName());
-        if (resId != 0) {
-            holder.ivAvatar.setImageResource(resId);
+        String imageUrl = student.getFullImageUrl();
+        if (imageUrl != null) {
+            Glide.with(context)
+                    .load(imageUrl)
+                    .placeholder(R.drawable.bg_circle)
+                    .error(R.drawable.bg_circle)
+                    .circleCrop()
+                    .into(holder.ivAvatar);
         } else {
-            holder.ivAvatar.setImageResource(R.drawable.bg_circle);
+            int resId = context.getResources().getIdentifier(student.getImagePath(), "drawable", context.getPackageName());
+            if (resId != 0) {
+                holder.ivAvatar.setImageResource(resId);
+            } else {
+                holder.ivAvatar.setImageResource(R.drawable.bg_circle);
+            }
         }
 
         holder.itemView.setOnClickListener(v -> {

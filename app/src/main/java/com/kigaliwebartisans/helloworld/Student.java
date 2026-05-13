@@ -29,4 +29,15 @@ public class Student {
     public String getDepartment() { return department; }
     public int getIsFullTime() { return isFullTime; }
     public String getImagePath() { return imagePath; }
+
+    public String getFullImageUrl() {
+        if (imagePath == null || imagePath.isEmpty() || imagePath.equals("p1")) {
+            return null;
+        }
+        if (imagePath.startsWith("http")) {
+            return imagePath;
+        }
+        // Base URL for the server
+        return "http://10.0.2.2:8000" + imagePath;
+    }
 }

@@ -108,7 +108,13 @@ public class RecyclerViewActivity extends AppCompatActivity
                 String regDate = obj.getString("reg_date"); // JSON: reg_date
                 String department = obj.getString("department");
                 int isFullTime = obj.getInt("is_fulltime"); // JSON: is_fulltime
-                String imagePath = obj.isNull("image_path") ? "p1" : obj.getString("image_path");
+                
+                String imagePath = "p1";
+                if (obj.has("image_url") && !obj.isNull("image_url")) {
+                    imagePath = obj.getString("image_url");
+                } else if (obj.has("image_path") && !obj.isNull("image_path")) {
+                    imagePath = obj.getString("image_path");
+                }
 
                 ContentValues studentValues = new ContentValues();
                 studentValues.put(StudentEntry._ID, id);

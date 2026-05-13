@@ -30,6 +30,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
+import com.bumptech.glide.Glide;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
 import com.kigaliwebartisans.helloworld.FeedReaderContract.CourseEntry;
@@ -218,6 +219,16 @@ public class AddStudentFragment extends Fragment {
                 }
             }
             cbIsFullTime.setChecked(studentCursor.getInt(studentCursor.getColumnIndexOrThrow(StudentEntry.COLUMN_NAME_IS_FULLTIME)) == 1);
+
+            String imagePath = studentCursor.getString(studentCursor.getColumnIndexOrThrow(StudentEntry.COLUMN_NAME_IMAGE_PATH));
+            if (imagePath != null && !imagePath.equals("p1")) {
+                String fullImageUrl = imagePath.startsWith("http") ? imagePath : "http://10.0.2.2:8000" + imagePath;
+                Glide.with(this)
+                        .load(fullImageUrl)
+                        .placeholder(R.drawable.bg_circle)
+                        .error(R.drawable.bg_circle)
+                        .into(ivStudentImage);
+            }
         }
         studentCursor.close();
 
